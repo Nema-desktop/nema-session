@@ -1,0 +1,103 @@
+.TH NEMA-SESSION 1 "2026" "nema-session 0.2.0" "User Commands"
+.SH NAME
+nema-session \- generic Linux session manager
+.SH SYNOPSIS
+.B nema-session
+[\fIOPTIONS\fR] \fICOMMAND\fR
+.SH DESCRIPTION
+Logout, reboot, shutdown, suspend, hibernate and screen lock for any Linux
+desktop or window manager. It is not tied to one desktop: it detects the running
+environment, verifies it is really running, and uses its native interface when
+available. Otherwise it uses a system backend: systemd-logind (also elogind),
+ConsoleKit2, or plain commands.
+.SH COMMANDS
+.TP
+.B logout
+End the session. Full desktops (GNOME, KDE, XFCE, Cinnamon, MATE, Budgie, LXQt) use
+their own session manager. Window managers (IceWM, Openbox, i3, Sway) and Nema
+Desktop use the generic path: save state, close windows gracefully, stop the
+window manager, then terminate the whole session.
+.TP
+.BR reboot ", " shutdown
+Same preparation as logout, then the power action. Blocking inhibitors are
+listed first.
+.TP
+.BR suspend ", " hibernate
+Lock the screen (unless the daemon does it), then sleep.
+.TP
+.B lock
+Choose a screen locker for the desktop and run it. \fB--list\fR shows the
+detected lockers.
+.TP
+.B status
+Desktop, session, backend and permission to shut down, reboot, suspend, hibernate.
+.TP
+.B detect
+Print the detected desktop.
+.TP
+.B sessions
+List sessions (\fB--session ID\fR targets one for lock/logout).
+.TP
+.B apps
+List the applications of the current session.
+.TP
+.BR save-state ", " restore
+Save the running GUI applications, or relaunch the saved ones.
+.TP
+.B start
+Run as the session leader: ensure a D-Bus session bus, run start hooks, start
+the shell (\fB--exec\fR or Exec= in the config), run XDG autostart, restore
+saved applications and wait for the shell.
+.TP
+.B daemon
+Lock before sleep, react to logind Lock signals, idle lock, reconnect when D-Bus
+restarts. Hooks: sleep, shutdown.
+.SH OPTIONS
+.TP
+.BR \-n ", " \-\-dry\-run
+Print what would be done and change nothing.
+.TP
+.BR \-f ", " \-\-force
+Continue although windows stay open or inhibitors block. Remaining applications
+get SIGTERM, never SIGKILL.
+.TP
+.B \-\-kill
+With \fB--force\fR also SIGKILL leftovers. Needs typed confirmation or \fB--yes\fR.
+.TP
+.BR \-y ", " \-\-yes
+Assume yes.
+.TP
+.B \-\-no\-close\-apps
+Do not close applications first.
+.TP
+.B \-\-no\-native
+Ignore desktop-specific interfaces.
+.TP
+.BR \-t ", " \-\-timeout " \fIN\fR"
+Seconds to wait for windows to close (default from config, 15).
+.TP
+.BR \-b ", " \-\-backend " \fINAME\fR"
+auto, logind, consolekit or fallback. Also NEMA_SESSION_BACKEND.
+.TP
+.BR \-s ", " \-\-session " \fIID\fR"
+Target session.
+.TP
+.B \-\-exec \fICMD\fR
+Session shell for \fBstart\fR.
+.TP
+.B \-\-log\-file \fIFILE\fR, \-\-syslog, \-v
+Logging.
+.SH HOOKS
+Executables in /etc/nema-session/\fIEVENT\fR.d and ~/.config/nema-session/\fIEVENT\fR.d
+run in name order with the event name as first argument. Events: start, logout,
+end, sleep, shutdown. Environment: NEMA_SESSION_EVENT, NEMA_SESSION_ID.
+.SH EXIT STATUS
+0 success, 1 failure, 2 usage, 3 blocked (open windows or inhibitors; nothing was
+lost), 4 not permitted.
+.SH FILES
+/etc/nema-session/nema-session.conf, ~/.config/nema-session/nema-session.conf,
+~/.local/state/nema-session/session.state
+.SH NEMA DESKTOP
+Nema Desktop is recognised through XDG_CURRENT_DESKTOP=Nema and any of: env
+NEMA_DESKTOP, process nema-desktop, or D-Bus name org.nema.Desktop. It never goes
+through GNOME interfaces.

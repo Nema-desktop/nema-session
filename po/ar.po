@@ -1,0 +1,260 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: nema-session 0.2.0\n"
+"Report-Msgid-Bugs-To: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ar\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5;\n"
+
+#: src/app-manager.c
+#, c-format
+msgid "no way to ask windows to close gracefully on this %s session (install wmctrl for X11, or use a compositor with an IPC such as sway)"
+msgstr "لا توجد طريقة لطلب إغلاق النوافذ بسلام في جلسة %s (ثبّت wmctrl لجلسات X11، أو استخدم مدير نوافذ يدعم IPC مثل sway)"
+
+#: src/app-manager.c
+#, c-format
+msgid "cannot read the window list from %s"
+msgstr "تعذرت قراءة قائمة النوافذ من %s"
+
+#: src/app-manager.c
+#, c-format
+msgid "%d window(s) are still open (an application may be asking to save its work)"
+msgstr "ما زالت %d نافذة مفتوحة (قد يسأل أحد التطبيقات عن حفظ عمله)"
+
+#: src/inhibitor.c
+#, c-format
+msgid "  - \"%s\" (pid %u): %s\n"
+msgstr "  - ‏«%s» (العملية %u): %s\n"
+
+#: src/lock.c
+#, c-format
+msgid "Screen lockers for %s (%s session), in the order they are tried:\n"
+msgstr "أدوات قفل الشاشة لبيئة %s (جلسة %s) بترتيب المحاولة:\n"
+
+#: src/lock.c
+msgid "no working screen locker found"
+msgstr "لم يتم العثور على أداة قفل شاشة تعمل"
+
+#: src/lock.c
+msgid "no screen locker is available"
+msgstr "لا توجد أداة قفل شاشة متاحة"
+
+#: src/lock.c
+#, c-format
+msgid "Warning: no screen locker was detected; asked %s to lock the session. This only works if a locker listens for it.\n"
+msgstr "تحذير: لم يتم اكتشاف أداة قفل شاشة؛ تم طلب القفل من %s. لن ينجح ذلك إلا إذا كانت هناك أداة قفل تستمع لهذا الطلب.\n"
+
+#: src/logout.c
+#, c-format
+msgid "Cannot close all applications: %s\n"
+msgstr "تعذر إغلاق جميع التطبيقات: %s\n"
+
+#: src/logout.c
+msgid "Nothing was closed forcibly. Save your work and close them, or use --force.\n"
+msgstr "لم يتم إغلاق أي شيء بالقوة. احفظ عملك وأغلق التطبيقات، أو استخدم --force.\n"
+
+#: src/logout.c
+msgid "--force: asking the remaining applications to terminate (SIGTERM); unsaved work may be lost.\n"
+msgstr "--force: يتم طلب إنهاء التطبيقات المتبقية (SIGTERM)؛ قد يضيع العمل غير المحفوظ.\n"
+
+#: src/logout.c
+msgid "SIGKILL can destroy unsaved data. Type 'yes' to confirm:"
+msgstr "قد يؤدي SIGKILL إلى فقدان البيانات غير المحفوظة. اكتب «نعم» للتأكيد:"
+
+#: src/logout.c
+msgid "SIGKILL needs explicit confirmation (type 'yes' or pass --yes)"
+msgstr "يتطلب SIGKILL تأكيداً صريحاً (اكتب «نعم» أو استخدم --yes)"
+
+#: src/logout.c
+msgid "cannot determine the session to end"
+msgstr "تعذر تحديد الجلسة المطلوب إنهاؤها"
+
+#: src/main.c
+msgid "Show what would be done, change nothing"
+msgstr "عرض ما سيتم تنفيذه دون تغيير أي شيء"
+
+#: src/main.c
+msgid "Continue although applications or inhibitors block (apps get SIGTERM)"
+msgstr "المتابعة رغم وجود تطبيقات أو موانع (تتلقى التطبيقات SIGTERM)"
+
+#: src/main.c
+msgid "With --force: SIGKILL leftovers (needs explicit confirmation)"
+msgstr "مع --force: إنهاء المتبقي بـ SIGKILL (يتطلب تأكيداً صريحاً)"
+
+#: src/main.c
+msgid "Answer yes to confirmations"
+msgstr "الإجابة بنعم على طلبات التأكيد"
+
+#: src/main.c
+msgid "Do not close applications before exiting"
+msgstr "عدم إغلاق التطبيقات قبل الخروج"
+
+#: src/main.c
+msgid "Ignore desktop-specific interfaces"
+msgstr "تجاهل واجهات بيئة سطح المكتب الخاصة"
+
+#: src/main.c
+msgid "Seconds to wait for applications to close"
+msgstr "عدد الثواني لانتظار إغلاق التطبيقات"
+
+#: src/main.c
+msgid "Backend: auto, logind, consolekit, fallback"
+msgstr "الواجهة الخلفية: auto أو logind أو consolekit أو fallback"
+
+#: src/main.c
+msgid "Target session id (default: current)"
+msgstr "معرّف الجلسة المستهدفة (الافتراضي: الحالية)"
+
+#: src/main.c
+msgid "start: command to run as the session shell"
+msgstr "start: الأمر الذي يعمل كواجهة الجلسة"
+
+#: src/main.c
+msgid "lock: list the detected screen lockers"
+msgstr "lock: عرض أدوات قفل الشاشة المكتشفة"
+
+#: src/main.c
+msgid "Also write the log to FILE"
+msgstr "كتابة السجل أيضاً في الملف FILE"
+
+#: src/main.c
+msgid "Also log to syslog"
+msgstr "كتابة السجل أيضاً في syslog"
+
+#: src/main.c
+msgid "Verbose output"
+msgstr "إخراج مفصّل"
+
+#: src/main.c
+msgid "Print the version"
+msgstr "عرض الإصدار"
+
+#: src/main.c
+#, c-format
+msgid "Desktop: %s (%s, source: %s)\n"
+msgstr "سطح المكتب: %s (%s، المصدر: %s)\n"
+
+#: src/main.c
+msgid "verified"
+msgstr "تم التحقق"
+
+#: src/main.c
+msgid "not verified"
+msgstr "لم يتم التحقق"
+
+#: src/main.c
+#, c-format
+msgid "Native session manager: %s\n"
+msgstr "مدير الجلسة الأصلي: %s\n"
+
+#: src/main.c
+msgid "yes"
+msgstr "نعم"
+
+#: src/main.c
+msgid "no"
+msgstr "لا"
+
+#: src/main.c
+#, c-format
+msgid "Session type: %s\n"
+msgstr "نوع الجلسة: %s\n"
+
+#: src/main.c
+#, c-format
+msgid "Session: %s\n"
+msgstr "الجلسة: %s\n"
+
+#: src/main.c
+msgid "(unknown)"
+msgstr "(غير معروف)"
+
+#: src/main.c
+#, c-format
+msgid "Backend: %s\n"
+msgstr "الواجهة الخلفية: %s\n"
+
+#: src/main.c
+msgid " (blocked by applications)"
+msgstr " (محجوب بواسطة تطبيقات)"
+
+#: src/main.c
+#, c-format
+msgid "Daemon: %s\n"
+msgstr "الخدمة الخلفية: %s\n"
+
+#: src/main.c
+msgid "running"
+msgstr "تعمل"
+
+#: src/main.c
+msgid "not running"
+msgstr "لا تعمل"
+
+#: src/main.c
+msgid "COMMAND"
+msgstr "الأمر"
+
+#: src/main.c
+msgid "Generic Linux session manager.\n\nCommands: logout reboot shutdown suspend hibernate lock status detect\n          sessions apps save-state restore start daemon"
+msgstr "مدير جلسات Linux عام ومستقل.\n\nالأوامر: logout reboot shutdown suspend hibernate lock status detect\n          sessions apps save-state restore start daemon"
+
+#: src/main.c
+#, c-format
+msgid "Restored %d application(s)\n"
+msgstr "تمت استعادة %d تطبيق\n"
+
+#: src/main.c
+#, c-format
+msgid "nema-session: unknown command '%s'\n"
+msgstr "nema-session: أمر غير معروف '%s'\n"
+
+#: src/main.c
+msgid "failed"
+msgstr "فشل"
+
+#: src/power.c
+#, c-format
+msgid "%s is not permitted or not supported on this system (backend: %s)"
+msgstr "الإجراء %s غير مسموح أو غير مدعوم في هذا النظام (الواجهة الخلفية: %s)"
+
+#: src/power.c
+#, c-format
+msgid "These applications ask not to %s:\n"
+msgstr "هذه التطبيقات تطلب عدم تنفيذ الإجراء %s:\n"
+
+#: src/power.c
+msgid "blocked by running applications (use --force to try anyway)"
+msgstr "محجوب بواسطة تطبيقات قيد التشغيل (استخدم --force للمحاولة رغم ذلك)"
+
+#: src/session.c
+#, c-format
+msgid "Cannot list sessions: %s\n"
+msgstr "تعذر عرض الجلسات: %s\n"
+
+#: src/session.c
+msgid "SESSION"
+msgstr "الجلسة"
+
+#: src/session.c
+msgid "UID"
+msgstr "المعرّف"
+
+#: src/session.c
+msgid "USER"
+msgstr "المستخدم"
+
+#: src/session.c
+msgid "SEAT"
+msgstr "المقعد"
+
+#: src/session.c
+msgid "no D-Bus session bus and dbus-run-session is not available"
+msgstr "لا يوجد ناقل جلسة D-Bus، والأداة dbus-run-session غير متوفرة"
+
+#: src/session.c
+msgid "no session shell configured: use --exec or set Exec= in nema-session.conf"
+msgstr "لم يتم تحديد واجهة الجلسة: استخدم --exec أو اضبط Exec= في nema-session.conf"
+

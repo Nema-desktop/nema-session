@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Nema Session
+Name[ar]=جلسة نيما
+Comment=Session managed by Nema Session (window manager, autostart, clean exit)
+Comment[ar]=جلسة يديرها Nema Session (مدير نوافذ، بدء تلقائي، خروج آمن)
+Exec=nema-session start
+TryExec=nema-session
+Type=Application
+DesktopNames=Nema
