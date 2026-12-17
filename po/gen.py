@@ -56,7 +56,6 @@ AR = {
  'running': 'تعمل',
  'not running': 'لا تعمل',
  'COMMAND': 'الأمر',
- r'Generic Linux session manager.\n\nCommands: logout reboot shutdown suspend hibernate lock status detect\n          sessions apps save-state restore start daemon': r'مدير جلسات Linux عام ومستقل.\n\nالأوامر: logout reboot shutdown suspend hibernate lock status detect\n          sessions apps save-state restore start daemon',
  r'Restored %d application(s)\n': r'تمت استعادة %d تطبيق\n',
  r"nema-session: unknown command '%s'\n": r"nema-session: أمر غير معروف '%s'\n",
  'failed': 'فشل',
@@ -67,9 +66,21 @@ AR = {
  'SESSION': 'الجلسة', 'UID': 'المعرّف', 'USER': 'المستخدم', 'SEAT': 'المقعد',
  'no D-Bus session bus and dbus-run-session is not available': 'لا يوجد ناقل جلسة D-Bus، والأداة dbus-run-session غير متوفرة',
  'no session shell configured: use --exec or set Exec= in nema-session.conf': 'لم يتم تحديد واجهة الجلسة: استخدم --exec أو اضبط Exec= في nema-session.conf',
- 'no way to ask windows to close gracefully on this %s session (install wmctrl for X11, or use a compositor with an IPC such as sway)': 'لا توجد طريقة لطلب إغلاق النوافذ بسلام في جلسة %s (ثبّت wmctrl لجلسات X11، أو استخدم مدير نوافذ يدعم IPC مثل sway)',
- 'cannot read the window list from %s': 'تعذرت قراءة قائمة النوافذ من %s',
- '%d window(s) are still open (an application may be asking to save its work)': 'ما زالت %d نافذة مفتوحة (قد يسأل أحد التطبيقات عن حفظ عمله)',
+
+ 'no way to ask windows to close gracefully on this %s session (install wmctrl for X11, use sway, i3 or Hyprland, or provide a window helper: see the README)': 'لا توجد طريقة لطلب إغلاق النوافذ بسلام في جلسة %s (ثبّت wmctrl لجلسات X11، أو استخدم sway أو i3 أو Hyprland، أو وفّر مساعد نوافذ: راجع README)',
+ 'cannot read the window list from %s: %s': 'تعذرت قراءة قائمة النوافذ من %s: %s',
+ '%u window(s) are still open: %s (an application may be asking to save its work)': 'ما زالت %u نافذة مفتوحة: %s (قد يسأل أحد التطبيقات عن حفظ عمله)',
+ 'Run the action after a delay (90s, 10m, 1h30m); see also: cancel': 'تنفيذ الإجراء بعد مهلة (90s أو 10m أو 1h30m)؛ انظر أيضاً: cancel',
+ 'lock: do nothing while something inhibits idle locking': 'lock: عدم القفل ما دام هناك ما يمنع القفل عند الخمول',
+ r'Scheduled: %s\n': r'مجدول: %s\n',
+ r'Generic Linux session manager.\n\nCommands: logout reboot shutdown suspend hibernate lock switch-user cancel\n          status detect sessions apps save-state restore start daemon': r'مدير جلسات Linux عام ومستقل.\n\nالأوامر: logout reboot shutdown suspend hibernate lock switch-user cancel\n          status detect sessions apps save-state restore start daemon',
+ r'nema-session: --in needs a delay such as 90s, 10m or 1h30m and one of: logout reboot shutdown suspend hibernate lock switch-user\n': r'nema-session: يحتاج الخيار --in إلى مهلة مثل 90s أو 10m أو 1h30m مع أحد الأوامر: logout reboot shutdown suspend hibernate lock switch-user\n',
+ 'Scheduled action cancelled.': 'تم إلغاء الإجراء المجدول.',
+ 'Nothing was scheduled.': 'لا يوجد إجراء مجدول.',
+ r'The previously scheduled action was replaced.\n': r'تم استبدال الإجراء المجدول سابقاً.\n',
+ 'could not start the timer process': 'تعذر تشغيل عملية المؤقت',
+ r'%s scheduled in %s. Cancel with: nema-session cancel\n': r'تمت جدولة %s بعد %s. للإلغاء: nema-session cancel\n',
+ 'switching user is not supported by this display manager': 'تبديل المستخدم غير مدعوم في مدير الدخول هذا',
 }
 
 def esc_check(s): return s
@@ -82,7 +93,7 @@ if extra: print('UNUSED AR:', *extra, sep='\n  '); sys.exit(1)
 
 hdr = '''msgid ""
 msgstr ""
-"Project-Id-Version: nema-session 0.2.0\\n"
+"Project-Id-Version: nema-session 0.3.0\\n"
 "Report-Msgid-Bugs-To: \\n"
 "MIME-Version: 1.0\\n"
 "Content-Type: text/plain; charset=UTF-8\\n"

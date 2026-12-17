@@ -1,6 +1,7 @@
 /* lock.c - detect the available screen lockers and pick the right one */
 #include "lock.h"
 #include "dbus.h"
+#include "idle.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -28,6 +29,9 @@ static const Locker LOCKERS[] = {
     { "xflock4", FALSE, 0, NULL, NULL, NULL, NULL, FALSE, { "xflock4", NULL } },
     { "lxqt-leave", FALSE, 0, NULL, NULL, NULL, NULL, FALSE, { "lxqt-leave", "--lockscreen", NULL } },
     { "swaylock", FALSE, NEMA_STYPE_WAYLAND, NULL, NULL, NULL, NULL, FALSE, { "swaylock", "-f", NULL } },
+    { "hyprlock", FALSE, NEMA_STYPE_WAYLAND, NULL, NULL, NULL, NULL, FALSE, { "hyprlock", NULL } },
+    { "xsecurelock", FALSE, NEMA_STYPE_X11, NULL, NULL, NULL, NULL, FALSE, { "xsecurelock", NULL } },
+    { "slock", FALSE, NEMA_STYPE_X11, NULL, NULL, NULL, NULL, FALSE, { "slock", NULL } },
     { "i3lock", FALSE, NEMA_STYPE_X11, NULL, NULL, NULL, NULL, FALSE, { "i3lock", NULL } },
     { "light-locker", FALSE, NEMA_STYPE_X11, NULL, NULL, NULL, NULL, FALSE, { "light-locker-command", "-l", NULL } },
     { "xscreensaver", FALSE, NEMA_STYPE_X11, NULL, NULL, NULL, NULL, FALSE, { "xscreensaver-command", "-lock", NULL } },
@@ -47,6 +51,8 @@ static const char *preferred(NemaDesktopId id)
     case NEMA_DE_LXQT:     return "lxqt-leave";
     case NEMA_DE_SWAY:     return "swaylock";
     case NEMA_DE_I3:       return "i3lock";
+    case NEMA_DE_HYPRLAND: return "hyprlock,swaylock";
+    case NEMA_DE_LABWC: case NEMA_DE_WAYFIRE: return "swaylock";
     default:               return "";
     }
 }
@@ -70,6 +76,8 @@ static gboolean available(const Locker *l, const NemaDesktop *de)
 {
     if (l->only != NEMA_STYPE_UNKNOWN && de->type != NEMA_STYPE_UNKNOWN && de->type != l->only)
         return FALSE;
+    if (l->dbus && !strcmp(l->dest, "org.freedesktop.ScreenSaver") && nema_screensaver_is_ours())
+        return FALSE;                       /* calling ourselves would loop */
     if (l->dbus) return nema_dbus_name_has_owner(NEMA_BUS_SESSION, l->dest);
     return nema_program_exists(l->argv[0]);
 }
@@ -150,6 +158,10 @@ static gboolean poll_x11_idle(gpointer data)
     g_free(out);
     if (ms >= (gint64)ctx->cfg.lock_timeout * 1000) {
         if (!g_idle_locked) {
+            if (ctx->cfg.idle_respect_inhibit && nema_idle_inhibited(ctx)) {
+                LOG_D("idle, but locking is inhibited");
+                return G_SOURCE_CONTINUE;
+            }
             GError *e = NULL;
             LOG_I("idle for %d s, locking", ctx->cfg.lock_timeout);
             if (!nema_lock(ctx, FALSE, &e)) { LOG_W("idle lock failed: %s", e->message); g_clear_error(&e); }
@@ -171,7 +183,7 @@ void nema_idle_lock_start(NemaCtx *ctx)
         }
         char *self = nema_self_path();
         char *q = g_shell_quote(self);
-        char *cmd = g_strdup_printf("%s lock", q);
+        char *cmd = g_strdup_printf("%s lock --if-not-inhibited", q);
         char *t = g_strdup_printf("%d", ctx->cfg.lock_timeout);
         char *argv[] = { "swayidle", "-w", "timeout", t, cmd, NULL };
         GError *e = NULL;

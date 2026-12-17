@@ -86,13 +86,23 @@ static void wm_exit(const NemaDesktop *de)
     char *argv_i3[]      = { "i3-msg", "exit", NULL };
     char *argv_sway[]    = { "swaymsg", "exit", NULL };
     char *argv_icewm[]   = { "icesh", "logout", NULL };
+    char *argv_hypr[]    = { "hyprctl", "dispatch", "exit", NULL };
+    char *argv_labwc[]   = { "labwc", "--exit", NULL };
+    char *argv_bspwm[]   = { "bspc", "quit", NULL };
+    char *argv_awesome[] = { "awesome-client", "awesome.quit()", NULL };
+    char *argv_fluxbox[] = { "fluxbox-remote", "Exit", NULL };
     char **argv = NULL;
     switch (de->id) {
+    case NEMA_DE_HYPRLAND: argv = argv_hypr; break;
+    case NEMA_DE_LABWC:    argv = argv_labwc; break;
+    case NEMA_DE_BSPWM:    argv = argv_bspwm; break;
+    case NEMA_DE_AWESOME:  argv = argv_awesome; break;
+    case NEMA_DE_FLUXBOX:  argv = argv_fluxbox; break;
     case NEMA_DE_OPENBOX: argv = argv_openbox; break;
     case NEMA_DE_I3:      argv = argv_i3; break;
     case NEMA_DE_SWAY:    argv = argv_sway; break;
     case NEMA_DE_ICEWM:   argv = argv_icewm; break;
-    default: return;      /* Nema Desktop / unknown: handled by logout hooks + session end */
+    default: return;      /* Nema Desktop, Wayfire, unknown: the session end below stops them */
     }
     GError *e = NULL;
     if (!nema_run_effect(argv, 5000, &e)) {
@@ -122,7 +132,9 @@ gboolean nema_exit_prepare(NemaCtx *ctx, NemaAction act, GError **err)
 
     GPtrArray *remaining = NULL;
     GError *ce = NULL;
-    NemaCloseResult r = nema_apps_close(&ctx->de, ctx->logind_sid, nema_close_timeout(ctx), &remaining, &ce);
+    NemaCloseResult r = nema_apps_close(&ctx->de, ctx->logind_sid, nema_close_timeout(ctx),
+                                       &(NemaCloseOpts){ ctx->cfg.ignore_windows, ctx->cfg.window_helper },
+                                       &remaining, &ce);
     if (r == NEMA_CLOSE_OK) {
         if (remaining) g_ptr_array_unref(remaining);
         return TRUE;

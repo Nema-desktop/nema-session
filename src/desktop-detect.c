@@ -15,6 +15,9 @@ static const struct { const char *tok; NemaDesktopId id; } MAP[] = {
     { "Openbox", NEMA_DE_OPENBOX },   { "i3", NEMA_DE_I3 },
     { "sway", NEMA_DE_SWAY },         { "Nema", NEMA_DE_NEMA },
     { "Nema-Desktop", NEMA_DE_NEMA }, { "NemaDesktop", NEMA_DE_NEMA },
+    { "Hyprland", NEMA_DE_HYPRLAND }, { "labwc", NEMA_DE_LABWC },
+    { "Wayfire", NEMA_DE_WAYFIRE },   { "bspwm", NEMA_DE_BSPWM },
+    { "awesome", NEMA_DE_AWESOME },   { "fluxbox", NEMA_DE_FLUXBOX },
 };
 
 const char *nema_desktop_name(NemaDesktopId id)
@@ -32,6 +35,12 @@ const char *nema_desktop_name(NemaDesktopId id)
     case NEMA_DE_I3:       return "i3";
     case NEMA_DE_SWAY:     return "Sway";
     case NEMA_DE_NEMA:     return "Nema Desktop";
+    case NEMA_DE_HYPRLAND: return "Hyprland";
+    case NEMA_DE_LABWC:    return "labwc";
+    case NEMA_DE_WAYFIRE:  return "Wayfire";
+    case NEMA_DE_BSPWM:    return "bspwm";
+    case NEMA_DE_AWESOME:  return "awesome";
+    case NEMA_DE_FLUXBOX:  return "Fluxbox";
     default:               return "unknown";
     }
 }
@@ -71,7 +80,9 @@ NemaDesktopId nema_desktop_from_list(const char *list)
 gboolean nema_desktop_is_wm_only(NemaDesktopId id)
 {
     return id == NEMA_DE_ICEWM || id == NEMA_DE_OPENBOX || id == NEMA_DE_I3 ||
-           id == NEMA_DE_SWAY || id == NEMA_DE_NEMA;
+           id == NEMA_DE_SWAY || id == NEMA_DE_NEMA || id == NEMA_DE_HYPRLAND ||
+           id == NEMA_DE_LABWC || id == NEMA_DE_WAYFIRE || id == NEMA_DE_BSPWM ||
+           id == NEMA_DE_AWESOME || id == NEMA_DE_FLUXBOX;
 }
 
 static gboolean has_gnome_sm(void)
@@ -95,6 +106,12 @@ static gboolean verify(NemaDesktopId id)
     case NEMA_DE_OPENBOX: return nema_proc_running("openbox");
     case NEMA_DE_I3:      return nema_proc_running("i3");
     case NEMA_DE_SWAY:    return nema_proc_running("sway");
+    case NEMA_DE_HYPRLAND: return nema_proc_running("Hyprland") || g_getenv("HYPRLAND_INSTANCE_SIGNATURE") != NULL;
+    case NEMA_DE_LABWC:   return nema_proc_running("labwc");
+    case NEMA_DE_WAYFIRE: return nema_proc_running("wayfire");
+    case NEMA_DE_BSPWM:   return nema_proc_running("bspwm");
+    case NEMA_DE_AWESOME: return nema_proc_running("awesome");
+    case NEMA_DE_FLUXBOX: return nema_proc_running("fluxbox");
     case NEMA_DE_NEMA:
         /* contract for Nema Desktop: any of these marks it as running */
         return g_getenv("NEMA_DESKTOP") != NULL ||
@@ -129,7 +146,9 @@ void nema_desktop_detect(NemaDesktop *d)
         { "sway", NEMA_DE_SWAY }, { "i3", NEMA_DE_I3 }, { "openbox", NEMA_DE_OPENBOX },
         { "icewm", NEMA_DE_ICEWM }, { "icewm-session", NEMA_DE_ICEWM },
         { "xfce4-session", NEMA_DE_XFCE }, { "lxqt-session", NEMA_DE_LXQT },
-        { "nema-desktop", NEMA_DE_NEMA },
+        { "nema-desktop", NEMA_DE_NEMA }, { "Hyprland", NEMA_DE_HYPRLAND },
+        { "labwc", NEMA_DE_LABWC }, { "wayfire", NEMA_DE_WAYFIRE }, { "bspwm", NEMA_DE_BSPWM },
+        { "awesome", NEMA_DE_AWESOME }, { "fluxbox", NEMA_DE_FLUXBOX },
     };
     memset(d, 0, sizeof *d);
     d->type = detect_type();

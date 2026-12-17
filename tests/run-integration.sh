@@ -3,7 +3,7 @@
 # logind (tests/mock-logind.c) stand in for the system. Real X11/Wayland and
 # desktop-environment tests are listed in tests/MATRIX.md.
 BIN=${1:-./nema-session}
-MOCK=build/tests/mock-logind
+MOCK=build/tests/mock-system
 fail=0
 ok()   { echo "ok   - $1"; }
 bad()  { echo "FAIL - $1"; fail=1; }
@@ -36,7 +36,7 @@ check "lock --list"                     "$BIN" lock --list
 check "--version"                       "$BIN" --version
 
 echo "# with a private bus and a fake logind"
-[ -x "$MOCK" ] || { echo "mock-logind not built"; exit 1; }
+[ -x "$MOCK" ] || { echo "mock-system not built"; exit 1; }
 cat > "${TMPDIR:-/tmp}/nema-inner.sh" <<'INNER'
 BIN=$1; MOCK=$2
 export DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS
@@ -90,21 +90,21 @@ FAKE=$(mktemp -d)
 cat > $FAKE/wmctrl <<'W'
 #!/bin/sh
 case "$1" in
-  -l)  cat "$WM_STATE" ;;
+  -lpx) cat "$WM_STATE" ;;
   -ic) [ -n "$WM_STUBBORN" ] || { grep -v "^$2 " "$WM_STATE" > "$WM_STATE.n"; mv "$WM_STATE.n" "$WM_STATE"; } ;;
 esac
 W
 chmod +x $FAKE/wmctrl
 export WM_STATE=$FAKE/windows XDG_SESSION_TYPE=x11
 export PATH=$FAKE:$PATH
-printf '0x01 0 host Editor\n0x02 0 host Terminal\n' > $WM_STATE
+printf '0x01 0 1234 editor.Editor host Editor\n0x02 0 1235 term.Term host Terminal\n' > $WM_STATE
 unset MOCK_INHIBIT
 : > "$MOCK_LOG"
 t "logout closes windows gracefully, then ends the session" $BIN --no-native logout
 [ ! -s "$WM_STATE" ] && echo "ok   - all windows were asked to close" || { echo "FAIL - windows left"; fail=1; }
 logged "TerminateSession ('332',)" "session terminated after windows closed"
 
-printf '0x01 0 host Editor (Save changes?)\n' > $WM_STATE
+printf '0x01 0 1234 editor.Editor host Editor (Save changes?)\n' > $WM_STATE
 : > "$MOCK_LOG"
 WM_STUBBORN=1 $BIN --no-native --timeout 1 logout >/dev/null 2>&1; rc=$?
 [ $rc = 3 ] && echo "ok   - window that refuses to close -> exit 3" || { echo "FAIL - stubborn exit $rc"; fail=1; }

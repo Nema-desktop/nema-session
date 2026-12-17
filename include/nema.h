@@ -7,7 +7,7 @@
 #include <libintl.h>
 #include <sys/types.h>
 
-#define NEMA_VERSION "0.2.0"
+#define NEMA_VERSION "0.3.0"
 #define NEMA_GETTEXT_DOMAIN "nema-session"
 #define _(s) gettext(s)
 #define N_(s) (s)
@@ -69,6 +69,8 @@ typedef struct {
     char    *session_id;     /* target session or NULL for current             */
     char    *exec_cmd;       /* `start`: command to run as the session shell   */
     char    *log_file;
+    char    *delay;          /* --in: run the action after this delay          */
+    gboolean if_not_inhibited; /* lock: skip while something inhibits idle      */
 } NemaOptions;
 
 extern NemaOptions nema_opts;
@@ -88,6 +90,8 @@ void nema_log(NemaLogLevel level, const char *fmt, ...) G_GNUC_PRINTF(2, 3);
  * helper processes, never user applications). Returns FALSE on spawn failure
  * or timeout. */
 gboolean nema_run(char **argv, int timeout_ms, char **out, int *status, GError **err);
+/* Same, also capturing stderr (either out pointer may be NULL). */
+gboolean nema_run2(char **argv, int timeout_ms, char **out, char **errout, int *status, GError **err);
 gboolean nema_run_ok(char **argv, int timeout_ms, GError **err);      /* status == 0 */
 gboolean nema_run_effect(char **argv, int timeout_ms, GError **err);  /* honours --dry-run */
 /* Start a long-lived helper (screen locker...). Fails only if it exits
@@ -101,5 +105,7 @@ gboolean nema_proc_running(const char *comm);
 char *nema_read_file(const char *path, gsize max, gsize *len);
 void nema_dry_print(const char *fmt, ...) G_GNUC_PRINTF(1, 2);
 char *nema_self_path(void);
+/* "90", "90s", "10m", "1h30m" -> seconds (1 s .. 30 days) */
+gboolean nema_parse_duration(const char *s, guint *secs);
 
 #endif

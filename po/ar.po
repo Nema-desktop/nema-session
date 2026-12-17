@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: nema-session 0.2.0\n"
+"Project-Id-Version: nema-session 0.3.0\n"
 "Report-Msgid-Bugs-To: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -10,18 +10,18 @@ msgstr ""
 
 #: src/app-manager.c
 #, c-format
-msgid "no way to ask windows to close gracefully on this %s session (install wmctrl for X11, or use a compositor with an IPC such as sway)"
-msgstr "لا توجد طريقة لطلب إغلاق النوافذ بسلام في جلسة %s (ثبّت wmctrl لجلسات X11، أو استخدم مدير نوافذ يدعم IPC مثل sway)"
+msgid "no way to ask windows to close gracefully on this %s session (install wmctrl for X11, use sway, i3 or Hyprland, or provide a window helper: see the README)"
+msgstr "لا توجد طريقة لطلب إغلاق النوافذ بسلام في جلسة %s (ثبّت wmctrl لجلسات X11، أو استخدم sway أو i3 أو Hyprland، أو وفّر مساعد نوافذ: راجع README)"
 
 #: src/app-manager.c
 #, c-format
-msgid "cannot read the window list from %s"
-msgstr "تعذرت قراءة قائمة النوافذ من %s"
+msgid "cannot read the window list from %s: %s"
+msgstr "تعذرت قراءة قائمة النوافذ من %s: %s"
 
 #: src/app-manager.c
 #, c-format
-msgid "%d window(s) are still open (an application may be asking to save its work)"
-msgstr "ما زالت %d نافذة مفتوحة (قد يسأل أحد التطبيقات عن حفظ عمله)"
+msgid "%u window(s) are still open: %s (an application may be asking to save its work)"
+msgstr "ما زالت %u نافذة مفتوحة: %s (قد يسأل أحد التطبيقات عن حفظ عمله)"
 
 #: src/inhibitor.c
 #, c-format
@@ -112,6 +112,14 @@ msgid "start: command to run as the session shell"
 msgstr "start: الأمر الذي يعمل كواجهة الجلسة"
 
 #: src/main.c
+msgid "Run the action after a delay (90s, 10m, 1h30m); see also: cancel"
+msgstr "تنفيذ الإجراء بعد مهلة (90s أو 10m أو 1h30m)؛ انظر أيضاً: cancel"
+
+#: src/main.c
+msgid "lock: do nothing while something inhibits idle locking"
+msgstr "lock: عدم القفل ما دام هناك ما يمنع القفل عند الخمول"
+
+#: src/main.c
 msgid "lock: list the detected screen lockers"
 msgstr "lock: عرض أدوات قفل الشاشة المكتشفة"
 
@@ -182,6 +190,11 @@ msgstr " (محجوب بواسطة تطبيقات)"
 
 #: src/main.c
 #, c-format
+msgid "Scheduled: %s\n"
+msgstr "مجدول: %s\n"
+
+#: src/main.c
+#, c-format
 msgid "Daemon: %s\n"
 msgstr "الخدمة الخلفية: %s\n"
 
@@ -198,8 +211,20 @@ msgid "COMMAND"
 msgstr "الأمر"
 
 #: src/main.c
-msgid "Generic Linux session manager.\n\nCommands: logout reboot shutdown suspend hibernate lock status detect\n          sessions apps save-state restore start daemon"
-msgstr "مدير جلسات Linux عام ومستقل.\n\nالأوامر: logout reboot shutdown suspend hibernate lock status detect\n          sessions apps save-state restore start daemon"
+msgid "Generic Linux session manager.\n\nCommands: logout reboot shutdown suspend hibernate lock switch-user cancel\n          status detect sessions apps save-state restore start daemon"
+msgstr "مدير جلسات Linux عام ومستقل.\n\nالأوامر: logout reboot shutdown suspend hibernate lock switch-user cancel\n          status detect sessions apps save-state restore start daemon"
+
+#: src/main.c
+msgid "nema-session: --in needs a delay such as 90s, 10m or 1h30m and one of: logout reboot shutdown suspend hibernate lock switch-user\n"
+msgstr "nema-session: يحتاج الخيار --in إلى مهلة مثل 90s أو 10m أو 1h30m مع أحد الأوامر: logout reboot shutdown suspend hibernate lock switch-user\n"
+
+#: src/main.c
+msgid "Scheduled action cancelled."
+msgstr "تم إلغاء الإجراء المجدول."
+
+#: src/main.c
+msgid "Nothing was scheduled."
+msgstr "لا يوجد إجراء مجدول."
 
 #: src/main.c
 #, c-format
@@ -229,6 +254,19 @@ msgstr "هذه التطبيقات تطلب عدم تنفيذ الإجراء %s:\
 msgid "blocked by running applications (use --force to try anyway)"
 msgstr "محجوب بواسطة تطبيقات قيد التشغيل (استخدم --force للمحاولة رغم ذلك)"
 
+#: src/schedule.c
+msgid "The previously scheduled action was replaced.\n"
+msgstr "تم استبدال الإجراء المجدول سابقاً.\n"
+
+#: src/schedule.c
+msgid "could not start the timer process"
+msgstr "تعذر تشغيل عملية المؤقت"
+
+#: src/schedule.c
+#, c-format
+msgid "%s scheduled in %s. Cancel with: nema-session cancel\n"
+msgstr "تمت جدولة %s بعد %s. للإلغاء: nema-session cancel\n"
+
 #: src/session.c
 #, c-format
 msgid "Cannot list sessions: %s\n"
@@ -257,4 +295,8 @@ msgstr "لا يوجد ناقل جلسة D-Bus، والأداة dbus-run-session 
 #: src/session.c
 msgid "no session shell configured: use --exec or set Exec= in nema-session.conf"
 msgstr "لم يتم تحديد واجهة الجلسة: استخدم --exec أو اضبط Exec= في nema-session.conf"
+
+#: src/switch-user.c
+msgid "switching user is not supported by this display manager"
+msgstr "تبديل المستخدم غير مدعوم في مدير الدخول هذا"
 

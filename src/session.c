@@ -163,13 +163,24 @@ char *nema_state_path(void)
     return g_build_filename(g_get_user_state_dir(), "nema-session", "session.state", NULL);
 }
 
+static gboolean excluded(const NemaCtx *ctx, const NemaApp *a)
+{
+    if (!ctx || !ctx->cfg.restore_exclude) return FALSE;
+    char *base = a->argv && a->argv[0] ? g_path_get_basename(a->argv[0]) : NULL;
+    gboolean hit = FALSE;
+    for (int i = 0; ctx->cfg.restore_exclude[i] && !hit; i++)
+        hit = !g_strcmp0(ctx->cfg.restore_exclude[i], a->comm) ||
+              !g_strcmp0(ctx->cfg.restore_exclude[i], base);
+    g_free(base);
+    return hit;
+}
+
 gboolean nema_state_save(const NemaCtx *ctx, GPtrArray *apps, GError **err)
 {
-    (void)ctx;
     GHashTable *pids = g_hash_table_new(g_direct_hash, g_direct_equal);
     for (guint i = 0; i < apps->len; i++) {
         NemaApp *a = g_ptr_array_index(apps, i);
-        if (a->gui && !a->ancestor && !nema_comm_protected(a->comm))
+        if (a->gui && !a->ancestor && !nema_comm_protected(a->comm) && !excluded(ctx, a))
             g_hash_table_add(pids, GINT_TO_POINTER(a->pid));
     }
     GKeyFile *kf = g_key_file_new();

@@ -1,4 +1,4 @@
-.TH NEMA-SESSION 1 "2026" "nema-session 0.2.0" "User Commands"
+.TH NEMA-SESSION 1 "2026" "nema-session 0.3.0" "User Commands"
 .SH NAME
 nema-session \- generic Linux session manager
 .SH SYNOPSIS
@@ -28,6 +28,13 @@ Lock the screen (unless the daemon does it), then sleep.
 .B lock
 Choose a screen locker for the desktop and run it. \fB--list\fR shows the
 detected lockers.
+.TP
+.B switch-user
+Go to the login screen and keep this session running. Uses the
+org.freedesktop.DisplayManager seat API (XDG_SEAT_PATH, LightDM), GDM, or dm-tool.
+.TP
+.B cancel
+Cancel an action scheduled with \fB--in\fR.
 .TP
 .B status
 Desktop, session, backend and permission to shut down, reboot, suspend, hibernate.
@@ -67,6 +74,14 @@ With \fB--force\fR also SIGKILL leftovers. Needs typed confirmation or \fB--yes\
 .BR \-y ", " \-\-yes
 Assume yes.
 .TP
+.BR \-i ", " \-\-in " \fITIME\fR"
+Run logout, reboot, shutdown, suspend, hibernate, lock or switch-user after a
+delay (\fB90s\fR, \fB10m\fR, \fB1h30m\fR). A detached timer process is started;
+a notification is sent at 60 s and 10 s if notify-send exists. One action can be pending.
+.TP
+.B \-\-if\-not\-inhibited
+With \fBlock\fR: do nothing while something inhibits idle locking.
+.TP
 .B \-\-no\-close\-apps
 Do not close applications first.
 .TP
@@ -87,6 +102,24 @@ Session shell for \fBstart\fR.
 .TP
 .B \-\-log\-file \fIFILE\fR, \-\-syslog, \-v
 Logging.
+.SH WINDOWS
+Windows are asked to close one by one with: wmctrl (X11), swaymsg, i3-msg, hyprctl,
+or a window helper. A helper is an executable (WindowHelper= in the config, $NEMA_WINDOW_HELPER,
+or nema-session-windows in PATH) with two commands:
+\fBhelper list\fR prints \fIid<TAB>class<TAB>title<TAB>pid\fR per window;
+\fBhelper close ID\fR asks one window to close. This covers labwc, Wayfire and any
+compositor with a tool that can do it. Windows whose class or app id is listed in
+\fBIgnoreWindows=\fR never block the exit.
+.SH D-BUS API
+The daemon owns \fBorg.nema.Session\fR on the session bus, object
+\fB/org/nema/Session\fR, interface \fBorg.nema.Session1\fR.
+Methods: Logout, Reboot, Shutdown, Suspend, Hibernate, SwitchUser (return at once),
+Lock, Can(action) -> "yes"|"challenge"|"no"|"unknown", Schedule(action, seconds),
+CancelScheduled, IsIdleInhibited.
+Signals: ActionStarted(action), ActionFinished(action, exit_code, message). Exit code 3 with the
+blocking window titles in the message means nothing was lost.
+Properties: Version, Desktop, SessionType, Backend, SessionId, Scheduled.
+The daemon also provides \fBorg.freedesktop.ScreenSaver\fR (Inhibit/UnInhibit/Lock) when the desktop does not.
 .SH HOOKS
 Executables in /etc/nema-session/\fIEVENT\fR.d and ~/.config/nema-session/\fIEVENT\fR.d
 run in name order with the event name as first argument. Events: start, logout,
@@ -94,6 +127,8 @@ end, sleep, shutdown. Environment: NEMA_SESSION_EVENT, NEMA_SESSION_ID.
 .SH EXIT STATUS
 0 success, 1 failure, 2 usage, 3 blocked (open windows or inhibitors; nothing was
 lost), 4 not permitted.
+.SH SHELL COMPLETION
+bash, zsh and fish completions are installed with the program.
 .SH FILES
 /etc/nema-session/nema-session.conf, ~/.config/nema-session/nema-session.conf,
 ~/.local/state/nema-session/session.state

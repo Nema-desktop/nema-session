@@ -10,6 +10,7 @@ void nema_config_defaults(NemaConfig *c)
     c->close_timeout = 15;
     c->lock_timeout = 0;
     c->hook_timeout = 5;
+    c->idle_respect_inhibit = TRUE;
 }
 
 static void load_file(NemaConfig *c, const char *path)
@@ -40,6 +41,19 @@ static void load_file(NemaConfig *c, const char *path)
     if (s && *s) { g_free(c->exec); c->exec = s; } else g_free(s);
     s = g_key_file_get_string(kf, g, "DesktopNames", NULL);
     if (s && *s) { g_free(c->desktop_names); c->desktop_names = s; } else g_free(s);
+    if (g_key_file_has_key(kf, g, "IdleRespectInhibit", NULL))
+        c->idle_respect_inhibit = g_key_file_get_boolean(kf, g, "IdleRespectInhibit", NULL);
+    s = g_key_file_get_string(kf, g, "WindowHelper", NULL);
+    if (s && *s) { g_free(c->window_helper); c->window_helper = s; } else g_free(s);
+    const char *lists[2] = { "IgnoreWindows", "RestoreExclude" };
+    char ***dst[2] = { &c->ignore_windows, &c->restore_exclude };
+    for (int i = 0; i < 2; i++) {
+        char **v = g_key_file_get_string_list(kf, g, lists[i], NULL, NULL);
+        if (!v) continue;
+        for (int j = 0; v[j]; j++) g_strstrip(v[j]);
+        g_strfreev(*dst[i]);
+        *dst[i] = v;
+    }
     g_key_file_free(kf);
 }
 
@@ -59,5 +73,8 @@ void nema_config_clear(NemaConfig *c)
 {
     g_free(c->exec);
     g_free(c->desktop_names);
+    g_strfreev(c->ignore_windows);
+    g_strfreev(c->restore_exclude);
+    g_free(c->window_helper);
     memset(c, 0, sizeof *c);
 }

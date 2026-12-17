@@ -7,6 +7,8 @@
 #include "lock.h"
 #include "logout.h"
 #include "power.h"
+#include "idle.h"
+#include "schedule.h"
 #include "session.h"
 
 #include <locale.h>
@@ -30,6 +32,8 @@ static const GOptionEntry ENTRIES[] = {
     { "backend", 'b', 0, G_OPTION_ARG_STRING, &nema_opts.backend, N_("Backend: auto, logind, consolekit, fallback"), "NAME" },
     { "session", 's', 0, G_OPTION_ARG_STRING, &nema_opts.session_id, N_("Target session id (default: current)"), "ID" },
     { "exec", 0, 0, G_OPTION_ARG_STRING, &nema_opts.exec_cmd, N_("start: command to run as the session shell"), "CMD" },
+    { "in", 'i', 0, G_OPTION_ARG_STRING, &nema_opts.delay, N_("Run the action after a delay (90s, 10m, 1h30m); see also: cancel"), "TIME" },
+    { "if-not-inhibited", 0, 0, G_OPTION_ARG_NONE, &nema_opts.if_not_inhibited, N_("lock: do nothing while something inhibits idle locking"), NULL },
     { "list", 0, 0, G_OPTION_ARG_NONE, &opt_list, N_("lock: list the detected screen lockers"), NULL },
     { "log-file", 0, 0, G_OPTION_ARG_FILENAME, &nema_opts.log_file, N_("Also write the log to FILE"), "FILE" },
     { "syslog", 0, 0, G_OPTION_ARG_NONE, &nema_opts.use_syslog, N_("Also log to syslog"), NULL },
@@ -37,6 +41,18 @@ static const GOptionEntry ENTRIES[] = {
     { "version", 0, 0, G_OPTION_ARG_NONE, &opt_version, N_("Print the version"), NULL },
     { NULL }
 };
+
+/* the daemon knows apps that inhibited through org.freedesktop.ScreenSaver; the
+ * rest (logind, GNOME) can be asked directly */
+static gboolean idle_inhibited(NemaCtx *ctx)
+{
+    gboolean b = FALSE;
+    GVariant *q = nema_dbus_call(NEMA_BUS_SESSION, "org.nema.Session", "/org/nema/Session",
+                                 "org.nema.Session1", "IsIdleInhibited", NULL, 2000,
+                                 NEMA_CALL_QUERY, NULL);
+    if (q) { g_variant_get(q, "(b)", &b); g_variant_unref(q); }
+    return b || nema_idle_inhibited(ctx);
+}
 
 static int run_status(NemaCtx *ctx)
 {
@@ -55,6 +71,9 @@ static int run_status(NemaCtx *ctx)
                bl->len ? _(" (blocked by applications)") : "");
         g_ptr_array_unref(bl);
     }
+    char *sched = nema_schedule_describe();
+    if (sched) printf(_("Scheduled: %s\n"), sched);
+    g_free(sched);
     printf(_("Daemon: %s\n"), nema_dbus_name_has_owner(NEMA_BUS_SESSION, "org.nema.Session")
                               ? _("running") : _("not running"));
     return NEMA_EXIT_OK;
@@ -101,8 +120,8 @@ int main(int argc, char **argv)
     GOptionContext *oc = g_option_context_new(_("COMMAND"));
     g_option_context_set_summary(oc, _(
         "Generic Linux session manager.\n\n"
-        "Commands: logout reboot shutdown suspend hibernate lock status detect\n"
-        "          sessions apps save-state restore start daemon"));
+        "Commands: logout reboot shutdown suspend hibernate lock switch-user cancel\n"
+        "          status detect sessions apps save-state restore start daemon"));
     g_option_context_set_translation_domain(oc, NEMA_GETTEXT_DOMAIN);
     g_option_context_add_main_entries(oc, ENTRIES, NEMA_GETTEXT_DOMAIN);
 
@@ -138,6 +157,27 @@ int main(int argc, char **argv)
         goto out;
     }
 
+    if (nema_opts.delay) {
+        static const char *delayable[] = { "logout", "reboot", "shutdown", "poweroff", "suspend",
+                                           "hibernate", "lock", "switch-user", NULL };
+        guint secs = 0;
+        gboolean known = FALSE;
+        for (int i = 0; delayable[i]; i++) known = known || !strcmp(delayable[i], cmd);
+        if (!known || !nema_parse_duration(nema_opts.delay, &secs)) {
+            fprintf(stderr, _("nema-session: --in needs a delay such as 90s, 10m or 1h30m and one of: "
+                              "logout reboot shutdown suspend hibernate lock switch-user\n"));
+            rc = NEMA_EXIT_USAGE;
+            goto out;
+        }
+        rc = nema_schedule_start(!strcmp(cmd, "poweroff") ? "shutdown" : cmd, secs, orig_argc, orig, &err);
+        if (err) fprintf(stderr, "nema-session: %s\n", err->message);
+        goto out;
+    }
+    if (!strcmp(cmd, "cancel")) {
+        printf("%s\n", nema_schedule_cancel() ? _("Scheduled action cancelled.") : _("Nothing was scheduled."));
+        goto out;
+    }
+
     if (!nema_ctx_init(&ctx, &err)) {
         fprintf(stderr, "nema-session: %s\n", err->message);
         rc = NEMA_EXIT_FAILED;
@@ -151,8 +191,11 @@ int main(int argc, char **argv)
                                        ok = nema_power_run(&ctx, NEMA_ACT_SHUTDOWN, &err);
     else if (!strcmp(cmd, "suspend"))  ok = nema_power_run(&ctx, NEMA_ACT_SUSPEND, &err);
     else if (!strcmp(cmd, "hibernate"))ok = nema_power_run(&ctx, NEMA_ACT_HIBERNATE, &err);
+    else if (!strcmp(cmd, "switch-user")) ok = nema_switch_user(&ctx, &err);
     else if (!strcmp(cmd, "lock")) {
         if (opt_list) nema_lock_list(&ctx);
+        else if (nema_opts.if_not_inhibited && ctx.cfg.idle_respect_inhibit && idle_inhibited(&ctx))
+            LOG_I("idle lock skipped: inhibited");
         else ok = nema_lock(&ctx, FALSE, &err);
     }
     else if (!strcmp(cmd, "status"))     rc = run_status(&ctx);

@@ -142,20 +142,41 @@ static gboolean wait_ms(pid_t pid, int ms, int *st)
     }
 }
 
-gboolean nema_run(char **argv, int timeout_ms, char **out, int *status, GError **err)
+static void drain(int *fd, GString *buf)
 {
-    int pfd[2] = { -1, -1 };
-    if (out) {
-        *out = NULL;
-        if (pipe2(pfd, O_CLOEXEC | O_NONBLOCK) < 0) {
-            g_set_error(err, NEMA_ERROR, NEMA_ERROR_FAILED, "pipe: %s", g_strerror(errno));
-            return FALSE;
-        }
+    if (*fd < 0 || !buf) return;
+    char tmp[4096];
+    ssize_t n;
+    while ((n = read(*fd, tmp, sizeof tmp)) > 0)
+        g_string_append_len(buf, tmp, n);
+    close(*fd);
+    *fd = -1;
+}
+
+static void pump(int *fd, GString *buf)
+{
+    if (*fd < 0) return;
+    char tmp[4096];
+    ssize_t n = read(*fd, tmp, sizeof tmp);
+    if (n > 0) g_string_append_len(buf, tmp, n);
+    else if (n == 0) { close(*fd); *fd = -1; }
+}
+
+gboolean nema_run2(char **argv, int timeout_ms, char **out, char **errout, int *status, GError **err)
+{
+    int po[2] = { -1, -1 }, pe[2] = { -1, -1 };
+    if (out) *out = NULL;
+    if (errout) *errout = NULL;
+    if ((out && pipe2(po, O_CLOEXEC | O_NONBLOCK) < 0) ||
+        (errout && pipe2(pe, O_CLOEXEC | O_NONBLOCK) < 0)) {
+        g_set_error(err, NEMA_ERROR, NEMA_ERROR_FAILED, "pipe: %s", g_strerror(errno));
+        for (int i = 0; i < 2; i++) { if (po[i] >= 0) close(po[i]); if (pe[i] >= 0) close(pe[i]); }
+        return FALSE;
     }
     pid_t pid = fork();
     if (pid < 0) {
         g_set_error(err, NEMA_ERROR, NEMA_ERROR_FAILED, "fork: %s", g_strerror(errno));
-        if (out) { close(pfd[0]); close(pfd[1]); }
+        for (int i = 0; i < 2; i++) { if (po[i] >= 0) close(po[i]); if (pe[i] >= 0) close(pe[i]); }
         return FALSE;
     }
     if (pid == 0) {
@@ -163,29 +184,29 @@ gboolean nema_run(char **argv, int timeout_ms, char **out, int *status, GError *
         int dn = open("/dev/null", O_RDWR);
         if (dn >= 0) {
             dup2(dn, STDIN_FILENO);
-            dup2(out ? pfd[1] : dn, STDOUT_FILENO);
-            dup2(dn, STDERR_FILENO);
+            dup2(out ? po[1] : dn, STDOUT_FILENO);
+            dup2(errout ? pe[1] : dn, STDERR_FILENO);
         }
         execvp(argv[0], argv);
         _exit(127);
     }
     setpgid(pid, pid);
-    if (out) close(pfd[1]);
+    if (po[1] >= 0) close(po[1]);
+    if (pe[1] >= 0) close(pe[1]);
 
-    GString *buf = out ? g_string_new(NULL) : NULL;
+    GString *bo = out ? g_string_new(NULL) : NULL;
+    GString *be = errout ? g_string_new(NULL) : NULL;
     gint64 deadline = timeout_ms > 0 ? g_get_monotonic_time() + (gint64)timeout_ms * 1000 : 0;
     int st = 0;
     gboolean exited = FALSE, timedout = FALSE;
 
     while (!exited) {
-        if (out && pfd[0] >= 0) {
-            struct pollfd p = { pfd[0], POLLIN, 0 };
-            if (poll(&p, 1, 30) > 0) {
-                char tmp[4096];
-                ssize_t n = read(pfd[0], tmp, sizeof tmp);
-                if (n > 0) g_string_append_len(buf, tmp, n);
-                else if (n == 0) { close(pfd[0]); pfd[0] = -1; }
-            }
+        struct pollfd p[2];
+        int n = 0;
+        if (po[0] >= 0) p[n++] = (struct pollfd){ po[0], POLLIN, 0 };
+        if (pe[0] >= 0) p[n++] = (struct pollfd){ pe[0], POLLIN, 0 };
+        if (n) {
+            if (poll(p, n, 30) > 0) { pump(&po[0], bo); pump(&pe[0], be); }
         } else {
             poll(NULL, 0, 20);
         }
@@ -201,14 +222,10 @@ gboolean nema_run(char **argv, int timeout_ms, char **out, int *status, GError *
             waitpid(pid, &st, 0);
         }
     }
-    if (out && pfd[0] >= 0) {
-        char tmp[4096];
-        ssize_t n;
-        while ((n = read(pfd[0], tmp, sizeof tmp)) > 0)
-            g_string_append_len(buf, tmp, n);
-        close(pfd[0]);
-    }
-    if (out) *out = g_string_free(buf, FALSE);
+    drain(&po[0], bo);
+    drain(&pe[0], be);
+    if (out) *out = g_string_free(bo, FALSE);
+    if (errout) *errout = g_string_free(be, FALSE);
 
     if (timedout) {
         g_set_error(err, NEMA_ERROR, NEMA_ERROR_TIMEOUT, "'%s' timed out after %d ms", argv[0], timeout_ms);
@@ -221,6 +238,11 @@ gboolean nema_run(char **argv, int timeout_ms, char **out, int *status, GError *
         return FALSE;
     }
     return TRUE;
+}
+
+gboolean nema_run(char **argv, int timeout_ms, char **out, int *status, GError **err)
+{
+    return nema_run2(argv, timeout_ms, out, NULL, status, err);
 }
 
 gboolean nema_run_ok(char **argv, int timeout_ms, GError **err)
@@ -353,4 +375,28 @@ char *nema_self_path(void)
 {
     char *p = g_file_read_link("/proc/self/exe", NULL);
     return p ? p : g_strdup("nema-session");
+}
+
+gboolean nema_parse_duration(const char *s, guint *secs)
+{
+    if (!s || !*s) return FALSE;
+    guint64 total = 0;
+    const char *p = s;
+    gboolean any_unit = FALSE;
+    while (*p) {
+        if (!g_ascii_isdigit(*p)) return FALSE;
+        char *end = NULL;
+        guint64 v = g_ascii_strtoull(p, &end, 10);
+        if (end == p || v > 3000000) return FALSE;
+        guint64 mult = 1;
+        if (*end == 'h') { mult = 3600; end++; any_unit = TRUE; }
+        else if (*end == 'm') { mult = 60; end++; any_unit = TRUE; }
+        else if (*end == 's') { mult = 1; end++; any_unit = TRUE; }
+        else if (*end != '\0' || any_unit) return FALSE;   /* bare number only when alone */
+        total += v * mult;
+        p = end;
+    }
+    if (total == 0 || total > 30 * 24 * 3600) return FALSE;
+    *secs = (guint)total;
+    return TRUE;
 }

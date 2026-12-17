@@ -52,7 +52,8 @@ static void test_config(void)
     g_mkdir_with_parents(dir, 0700);
     char *f = g_build_filename(dir, "nema-session.conf", NULL);
     g_file_set_contents(f, "[Session]\nRestoreState=false\nCloseTimeout=7\nLockTimeout=120\n"
-                           "Exec=my-wm --flag\nDesktopNames=Nema\n", -1, NULL);
+                           "Exec=my-wm --flag\nDesktopNames=Nema\nIgnoreWindows=conky; Plank ;\n"
+                           "RestoreExclude=slack;\nWindowHelper=/usr/bin/my-helper\nIdleRespectInhibit=false\n", -1, NULL);
     NemaConfig c;
     nema_config_load(&c);
     g_assert_false(c.restore_state);
@@ -60,6 +61,11 @@ static void test_config(void)
     g_assert_cmpint(c.close_timeout, ==, 7);
     g_assert_cmpint(c.lock_timeout, ==, 120);
     g_assert_cmpstr(c.exec, ==, "my-wm --flag");
+    g_assert_cmpstr(c.ignore_windows[0], ==, "conky");
+    g_assert_cmpstr(c.ignore_windows[1], ==, "Plank");       /* whitespace trimmed */
+    g_assert_cmpstr(c.restore_exclude[0], ==, "slack");
+    g_assert_cmpstr(c.window_helper, ==, "/usr/bin/my-helper");
+    g_assert_false(c.idle_respect_inhibit);
     nema_config_clear(&c);
     g_free(f); g_free(dir);
 }
@@ -94,6 +100,32 @@ static void test_state_roundtrip(void)
     g_assert_false(g_file_test(p, G_FILE_TEST_EXISTS));   /* restored once only */
     g_free(p);
     g_ptr_array_unref(apps);
+}
+
+static void test_restore_exclude(void)
+{
+    NemaCtx ctx;
+    memset(&ctx, 0, sizeof ctx);
+    nema_config_defaults(&ctx.cfg);
+    ctx.cfg.restore_exclude = g_strsplit("slack;secret-tool", ";", -1);
+    GPtrArray *apps = g_ptr_array_new_with_free_func(nema_app_free);
+    const char *names[] = { "slack", "secret-tool", "keepme" };
+    for (int i = 0; i < 3; i++) {
+        NemaApp *a = g_new0(NemaApp, 1);
+        a->pid = 5000 + i; a->ppid = 1; a->comm = g_strdup(names[i]); a->gui = TRUE;
+        a->argv = g_new0(char *, 2);
+        a->argv[0] = g_strdup_printf("/usr/bin/%s", names[i]);
+        g_ptr_array_add(apps, a);
+    }
+    g_assert_true(nema_state_save(&ctx, apps, NULL));
+    char *p = nema_state_path(), *txt = NULL;
+    g_file_get_contents(p, &txt, NULL, NULL);
+    g_assert_nonnull(strstr(txt, "keepme"));
+    g_assert_null(strstr(txt, "slack"));
+    g_assert_null(strstr(txt, "secret-tool"));
+    g_free(txt); unlink(p); g_free(p);
+    g_ptr_array_unref(apps);
+    nema_config_clear(&ctx.cfg);
 }
 
 static void test_hooks(void)
@@ -135,6 +167,7 @@ int main(int argc, char **argv)
     g_test_add_func("/session/exec", test_exec);
     g_test_add_func("/session/config", test_config);
     g_test_add_func("/session/state", test_state_roundtrip);
+    g_test_add_func("/session/restore-exclude", test_restore_exclude);
     g_test_add_func("/session/hooks", test_hooks);
     int rc = g_test_run();
     g_free(cfg); g_free(st); g_free(tmp);
