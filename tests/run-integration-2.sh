@@ -3,6 +3,29 @@
 # ConsoleKit and command-fallback backends, switch-user, and window closing on
 # sway / Hyprland / a custom helper. Fake system services and fake tools stand
 # in for real ones (see tests/mock-system.c). Real desktops: tests/MATRIX.md.
+# Run once more with all output captured, so that a failure anywhere in the
+# script is repeated, with its reason, at the very end of the output.
+if [ -z "$NEMA_TEST_CAPTURED" ]; then
+    NEMA_TEST_CAPTURED=1; export NEMA_TEST_CAPTURED
+    # Hermetic tools: a real wmctrl on the build machine
+    # must never be used by the tests (it needs a real display). This stand-in
+    # reports "no windows"; individual tests put their own fakes in front.
+    _sb=$(mktemp -d)
+    printf '#!/bin/sh\nexit 0\n' > "$_sb/wmctrl"
+    chmod +x "$_sb"/*
+    PATH=$_sb:$PATH; export PATH
+    _log=$(mktemp)
+    sh "$0" "$@" >"$_log" 2>&1; _rc=$?
+    cat "$_log"
+    if [ $_rc -ne 0 ] || grep -q '^FAIL' "$_log"; then
+        echo "==== FAILED CHECKS ($0) ===="
+        grep -A16 '^FAIL' "$_log" | grep -v '^ok ' | head -80
+        grep -q '^FAIL' "$_log" || { echo "(no FAIL line: the script itself stopped, last output:)"; tail -15 "$_log"; }
+        exit 1
+    fi
+    exit 0
+fi
+
 BIN=${1:-./nema-session}
 MOCK=build/tests/mock-system
 if [ -z "$NEMA_IT_INNER" ]; then
@@ -226,7 +249,7 @@ notlogged TerminateSession "helper: session kept"
 
 clearlog
 printf '0x01 0 1234 editor.Editor host Editor\n0x09 -1 4999 conky.conky host conky\n' > $WM_STATE
-XDG_CURRENT_DESKTOP=i3 XDG_SESSION_TYPE=x11 $BIN --no-native logout >$T/out 2>&1; [ $? = 0 ] && ok "X11: logout succeeds with conky running" || bad "x11 conky: $(cat $T/out)"
+XDG_CURRENT_DESKTOP=Openbox XDG_SESSION_TYPE=x11 $BIN --no-native logout >$T/out 2>&1; [ $? = 0 ] && ok "X11: logout succeeds with conky running" || bad "x11 conky: $(cat $T/out)"
 grep -q conky $WM_STATE && ! grep -q editor $WM_STATE && ok "X11: editor closed, conky ignored" || bad "x11 windows: $(cat $WM_STATE)"
 
 clearlog

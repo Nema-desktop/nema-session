@@ -2,6 +2,29 @@
 # Integration tests that need no real desktop. A private D-Bus bus and a fake
 # logind (tests/mock-logind.c) stand in for the system. Real X11/Wayland and
 # desktop-environment tests are listed in tests/MATRIX.md.
+# Run once more with all output captured, so that a failure anywhere in the
+# script is repeated, with its reason, at the very end of the output.
+if [ -z "$NEMA_TEST_CAPTURED" ]; then
+    NEMA_TEST_CAPTURED=1; export NEMA_TEST_CAPTURED
+    # Hermetic tools: a real wmctrl on the build machine
+    # must never be used by the tests (it needs a real display). This stand-in
+    # reports "no windows"; individual tests put their own fakes in front.
+    _sb=$(mktemp -d)
+    printf '#!/bin/sh\nexit 0\n' > "$_sb/wmctrl"
+    chmod +x "$_sb"/*
+    PATH=$_sb:$PATH; export PATH
+    _log=$(mktemp)
+    sh "$0" "$@" >"$_log" 2>&1; _rc=$?
+    cat "$_log"
+    if [ $_rc -ne 0 ] || grep -q '^FAIL' "$_log"; then
+        echo "==== FAILED CHECKS ($0) ===="
+        grep -A16 '^FAIL' "$_log" | grep -v '^ok ' | head -80
+        grep -q '^FAIL' "$_log" || { echo "(no FAIL line: the script itself stopped, last output:)"; tail -15 "$_log"; }
+        exit 1
+    fi
+    exit 0
+fi
+
 BIN=${1:-./nema-session}
 MOCK=build/tests/mock-system
 fail=0
@@ -33,7 +56,7 @@ out=$(XDG_CURRENT_DESKTOP=Budgie:GNOME "$BIN" detect 2>/dev/null)
 [ "$out" = Budgie ] && ok "Budgie:GNOME resolves to Budgie" || bad "Budgie:GNOME ($out)"
 out=$(XDG_CURRENT_DESKTOP=Nema "$BIN" --dry-run logout 2>&1 </dev/null)
 case "$out" in *org.gnome*) bad "Nema logout must not touch org.gnome.*";; *) ok "Nema logout never calls GNOME";; esac
-check "dry-run logout changes nothing" env XDG_CURRENT_DESKTOP=i3 "$BIN" --dry-run logout
+check "dry-run logout changes nothing" env XDG_CURRENT_DESKTOP=Openbox "$BIN" --dry-run logout
 check "lock --list"                     "$BIN" lock --list
 check "--version"                       "$BIN" --version
 
@@ -43,7 +66,7 @@ cat > "${TMPDIR:-/tmp}/nema-inner.sh" <<'INNER'
 BIN=$1; MOCK=$2
 export DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS
 export MOCK_LOG=$(mktemp)
-export XDG_SESSION_ID=332 XDG_CURRENT_DESKTOP=i3
+export XDG_SESSION_ID=332 XDG_CURRENT_DESKTOP=Openbox
 $MOCK & MP=$!
 for i in 1 2 3 4 5 6 7 8 9 10; do
     gdbus call --session -d org.freedesktop.DBus -o /org/freedesktop/DBus -m org.freedesktop.DBus.NameHasOwner org.freedesktop.login1 2>/dev/null | grep -q true && break
@@ -126,11 +149,5 @@ dbus-run-session -- sh "${TMPDIR:-/tmp}/nema-inner.sh" "$BIN" "$MOCK" >"$INLOG" 
 cat "$INLOG"
 grep -q '^FAIL' "$INLOG" && fail=1
 
-if [ $fail = 0 ]; then
-    echo "ALL INTEGRATION CHECKS PASSED"
-else
-    echo "==== failed checks (with the reason) ===="
-    grep -A16 '^FAIL' "$INLOG" | grep -v '^ok ' | head -60
-    echo "SOME CHECKS FAILED"
-fi
+[ $fail = 0 ] && echo "ALL INTEGRATION CHECKS PASSED" || echo "SOME CHECKS FAILED"
 exit $fail
