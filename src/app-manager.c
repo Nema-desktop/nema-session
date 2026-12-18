@@ -60,7 +60,7 @@ static const char *PROTECTED[] = {
     "startplasma-x11", "startplasma-way", "xfwm4", "xfce4-session", "muffin",
     "marco", "mutter", "budgie-wm", "labwc", "Hyprland", "lxqt-session",
     "wayfire", "bspwm", "awesome", "fluxbox",
-    "nema-session", "nema-desktop", NULL
+    "nema-session", "nema-desktop", "nema-panel", "nema-wallpaper", "nema-start", NULL
 };
 
 gboolean nema_comm_protected(const char *comm)

@@ -11,6 +11,9 @@ void nema_config_defaults(NemaConfig *c)
     c->lock_timeout = 0;
     c->hook_timeout = 5;
     c->idle_respect_inhibit = TRUE;
+    /* Nema's own shell components are windows too: they must never block
+     * (or be closed by) logout / shutdown / reboot. */
+    c->ignore_windows = g_strsplit("nema-panel;nema-wallpaper;nema-start;nema-desktop;nema", ";", -1);
 }
 
 static void load_file(NemaConfig *c, const char *path)
