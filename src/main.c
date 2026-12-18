@@ -14,6 +14,7 @@
 #include <locale.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 #ifndef LOCALEDIR
 #define LOCALEDIR "/usr/local/share/locale"
@@ -140,8 +141,16 @@ int main(int argc, char **argv)
         goto out;
     }
     if (opt_version) { printf("nema-session %s\n", NEMA_VERSION); goto out; }
-    if (argc < 2) { usage(oc); rc = NEMA_EXIT_USAGE; goto out; }
-    cmd = argv[1];
+    if (argc < 2) {
+        /* Launched by a display manager / xinitrc as the session ("Exec=nema-session"):
+         * no command, no terminal, inside a graphical login. Start the session, so
+         * existing session entries keep working. From a terminal: show the usage. */
+        gboolean graphical = g_getenv("DISPLAY") || g_getenv("WAYLAND_DISPLAY") || g_getenv("XDG_SESSION_TYPE");
+        if (graphical && !isatty(STDIN_FILENO) && !isatty(STDOUT_FILENO) && !isatty(STDERR_FILENO))
+            cmd = "start";
+        else { usage(oc); rc = NEMA_EXIT_USAGE; goto out; }
+    } else
+        cmd = argv[1];
 
     if (nema_opts.kill) nema_opts.force = TRUE;
     NemaLogLevel lvl = nema_opts.verbose ? NEMA_LOG_INFO : NEMA_LOG_WARN;
