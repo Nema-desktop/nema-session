@@ -5,16 +5,18 @@
 BIN=${1:-./nema-session}
 MOCK=build/tests/mock-system
 fail=0
+OUT=$(mktemp)
 ok()   { echo "ok   - $1"; }
 bad()  { echo "FAIL - $1"; fail=1; }
+why() { sed 's/^/      | /' "$1" | head -15; }
 check() { # description, command...
     d=$1; shift
-    if "$@" >/dev/null 2>&1; then ok "$d"; else bad "$d"; fi
+    if "$@" >"$OUT" 2>&1; then ok "$d"; else bad "$d"; why "$OUT"; fi
 }
 code() { # expected exit code, description, command...
     want=$1; d=$2; shift 2
-    "$@" >/dev/null 2>&1; got=$?
-    if [ "$got" = "$want" ]; then ok "$d"; else bad "$d (exit $got, wanted $want)"; fi
+    "$@" >"$OUT" 2>&1; got=$?
+    if [ "$got" = "$want" ]; then ok "$d"; else bad "$d (exit $got, wanted $want)"; why "$OUT"; fi
 }
 
 export NEMA_SYSCONFDIR=$(mktemp -d) XDG_CONFIG_HOME=$(mktemp -d) XDG_STATE_HOME=$(mktemp -d)
@@ -48,8 +50,9 @@ for i in 1 2 3 4 5 6 7 8 9 10; do
     sleep 0.3
 done
 fail=0
-t() { d=$1; shift; if "$@" >/dev/null 2>&1; then echo "ok   - $d"; else echo "FAIL - $d"; fail=1; fi; }
-logged() { grep -q "$1" "$MOCK_LOG" && echo "ok   - $2" || { echo "FAIL - $2"; fail=1; }; }
+O=$(mktemp)
+t() { d=$1; shift; if "$@" >"$O" 2>&1; then echo "ok   - $d"; else echo "FAIL - $d"; sed 's/^/      | /' "$O" | head -15; fail=1; fi; }
+logged() { grep -q "$1" "$MOCK_LOG" && echo "ok   - $2" || { echo "FAIL - $2 (mock log below)"; sed 's/^/      | /' "$MOCK_LOG" | head -10; fail=1; }; }
 notlogged() { grep -q "$1" "$MOCK_LOG" && { echo "FAIL - $2"; fail=1; } || echo "ok   - $2"; }
 
 out=$($BIN status 2>&1); echo "$out" | grep -q "Backend: logind" && echo "ok   - backend logind selected" || { echo "FAIL - backend ($out)"; fail=1; }
@@ -118,7 +121,16 @@ WM_STUBBORN=1 $BIN --no-native --timeout 1 --kill logout </dev/null >/dev/null 2
 kill $MP 2>/dev/null
 exit $fail
 INNER
-dbus-run-session -- sh "${TMPDIR:-/tmp}/nema-inner.sh" "$BIN" "$MOCK" || fail=1
+INLOG=$(mktemp)
+dbus-run-session -- sh "${TMPDIR:-/tmp}/nema-inner.sh" "$BIN" "$MOCK" >"$INLOG" 2>&1 || fail=1
+cat "$INLOG"
+grep -q '^FAIL' "$INLOG" && fail=1
 
-[ $fail = 0 ] && echo "ALL INTEGRATION CHECKS PASSED" || echo "SOME CHECKS FAILED"
+if [ $fail = 0 ]; then
+    echo "ALL INTEGRATION CHECKS PASSED"
+else
+    echo "==== failed checks (with the reason) ===="
+    grep -A16 '^FAIL' "$INLOG" | grep -v '^ok ' | head -60
+    echo "SOME CHECKS FAILED"
+fi
 exit $fail
