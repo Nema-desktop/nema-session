@@ -13,7 +13,24 @@ if [ -z "$NEMA_TEST_CAPTURED" ]; then
     _sb=$(mktemp -d)
     printf '#!/bin/sh\nexit 0\n' > "$_sb/wmctrl"
     chmod +x "$_sb"/*
-    PATH=$_sb:$PATH; export PATH
+    # Likewise a real screen locker (xdg-screensaver, dm-tool, i3lock, xflock4...)
+    # must be invisible: tests expect "no locker -> logind LockSession". Link every
+    # tool on PATH except the lockers into a private directory and use only that.
+    _bin=$(mktemp -d)
+    _oldifs=$IFS; IFS=:
+    for _d in $PATH; do
+        [ -d "$_d" ] || continue
+        for _f in "$_d"/*; do
+            [ -x "$_f" ] && [ -f "$_f" ] || continue
+            _n=${_f##*/}
+            case $_n in
+                xflock4|lxqt-leave|swaylock|hyprlock|xsecurelock|slock|i3lock|light-locker-command|xscreensaver-command|xdg-screensaver|dm-tool) continue;;
+            esac
+            [ -e "$_bin/$_n" ] || ln -s "$_f" "$_bin/$_n"
+        done
+    done
+    IFS=$_oldifs
+    PATH=$_sb:$_bin; export PATH
     _log=$(mktemp)
     sh "$0" "$@" >"$_log" 2>&1; _rc=$?
     cat "$_log"
