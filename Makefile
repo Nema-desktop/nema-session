@@ -39,10 +39,17 @@ build/tests/%: tests/%.c $(LIBOBJ)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Itests $< $(LIBOBJ) -o $@ $(LDLIBS)
 
+# The tests must not see the graphical session they are started from
+# (makepkg and `make check` are often run inside a desktop).
+CLEANENV = env -u DISPLAY -u WAYLAND_DISPLAY -u WAYLAND_SOCKET -u SWAYSOCK \
+           -u HYPRLAND_INSTANCE_SIGNATURE -u I3SOCK -u XDG_SESSION_ID \
+           -u XDG_SESSION_TYPE -u XDG_CURRENT_DESKTOP -u DESKTOP_SESSION \
+           -u DBUS_SESSION_BUS_ADDRESS -u NEMA_SESSION_BACKEND -u NEMA_WINDOW_HELPER
+
 check: nema-session $(TESTS)
-	@for t in build/tests/test_*; do echo "== $$t"; $$t || exit 1; done
-	sh tests/run-integration.sh ./nema-session
-	sh tests/run-integration-2.sh ./nema-session
+	@for t in build/tests/test_*; do echo "== $$t"; $(CLEANENV) $$t || exit 1; done
+	$(CLEANENV) sh tests/run-integration.sh ./nema-session
+	$(CLEANENV) sh tests/run-integration-2.sh ./nema-session
 
 # regenerates po/nema-session.pot and checks po/ar.po (no xgettext needed)
 pot:
