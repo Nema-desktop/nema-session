@@ -54,8 +54,12 @@ for d in GNOME KDE XFCE X-Cinnamon MATE LXQt Budgie IceWM Openbox i3 sway Nema; 
 done
 out=$(XDG_CURRENT_DESKTOP=Budgie:GNOME "$BIN" detect 2>/dev/null)
 [ "$out" = Budgie ] && ok "Budgie:GNOME resolves to Budgie" || bad "Budgie:GNOME ($out)"
-out=$(XDG_CURRENT_DESKTOP=Nema "$BIN" --dry-run logout 2>&1 </dev/null)
+out=$(XDG_CURRENT_DESKTOP=Nema XDG_SESSION_DESKTOP=GNOME DESKTOP_SESSION=gnome "$BIN" --dry-run logout 2>&1 </dev/null)
 case "$out" in *org.gnome*) bad "Nema logout must not touch org.gnome.*";; *) ok "Nema logout never calls GNOME";; esac
+out=$(NEMA_DESKTOP=1 XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_DESKTOP=GNOME DESKTOP_SESSION=gnome "$BIN" detect 2>/dev/null)
+[ "$out" = "Nema Desktop" ] && ok "NEMA_DESKTOP wins over stale GNOME variables" || bad "NEMA_DESKTOP precedence ($out)"
+out=$(NEMA_DESKTOP=1 XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_DESKTOP=GNOME "$BIN" --dry-run logout 2>&1 </dev/null)
+case "$out" in *org.gnome*) bad "NEMA_DESKTOP logout must not touch org.gnome.*";; *) ok "NEMA_DESKTOP logout never calls GNOME";; esac
 check "dry-run logout changes nothing" env XDG_CURRENT_DESKTOP=Openbox "$BIN" --dry-run logout
 check "lock --list"                     "$BIN" lock --list
 check "--version"                       "$BIN" --version

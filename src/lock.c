@@ -35,7 +35,6 @@ static const Locker LOCKERS[] = {
     { "i3lock", FALSE, NEMA_STYPE_X11, NULL, NULL, NULL, NULL, FALSE, { "i3lock", NULL } },
     { "light-locker", FALSE, NEMA_STYPE_X11, NULL, NULL, NULL, NULL, FALSE, { "light-locker-command", "-l", NULL } },
     { "xscreensaver", FALSE, NEMA_STYPE_X11, NULL, NULL, NULL, NULL, FALSE, { "xscreensaver-command", "-lock", NULL } },
-    { "xdg-screensaver", FALSE, NEMA_STYPE_X11, NULL, NULL, NULL, NULL, FALSE, { "xdg-screensaver", "lock", NULL } },
     { "dm-tool", FALSE, 0, NULL, NULL, NULL, NULL, FALSE, { "dm-tool", "lock", NULL } },
 };
 #define N_LOCKERS G_N_ELEMENTS(LOCKERS)
@@ -75,6 +74,12 @@ static int build_order(const NemaDesktop *de, int *order)
 static gboolean available(const Locker *l, const NemaDesktop *de)
 {
     if (l->only != NEMA_STYPE_UNKNOWN && de->type != NEMA_STYPE_UNKNOWN && de->type != l->only)
+        return FALSE;
+
+    /* These are desktop-specific wrappers, not universal screen lockers. */
+    if (!strcmp(l->name, "xflock4") && de->id != NEMA_DE_XFCE)
+        return FALSE;
+    if (!strcmp(l->name, "lxqt-leave") && de->id != NEMA_DE_LXQT)
         return FALSE;
     if (l->dbus && !strcmp(l->dest, "org.freedesktop.ScreenSaver") && nema_screensaver_is_ours())
         return FALSE;                       /* calling ourselves would loop */
