@@ -156,21 +156,15 @@ void nema_desktop_detect(NemaDesktop *d)
     NemaDesktopId first = NEMA_DE_UNKNOWN;
     const char *first_src = NULL;
 
-    /* 0. Nema Desktop's own contract wins over every XDG_* variable. These are
+    /* 0. Nema Desktop's own contract wins over every XDG_* variable. They are
      * often stale or set by a display manager (GNOME, Cinnamon...), and a
-     * foreign session manager may still be reachable on D-Bus. If Nema Desktop
-     * declares itself, the generic path is used and no other desktop's
-     * interface is ever called. */
+     * foreign session manager may still be reachable on D-Bus. */
     if (g_getenv("NEMA_DESKTOP") != NULL) {
         d->id = NEMA_DE_NEMA; d->verified = TRUE; d->source = g_strdup("NEMA_DESKTOP");
         goto done;
     }
     if (nema_dbus_name_has_owner(NEMA_BUS_SESSION, "org.nema.Desktop")) {
         d->id = NEMA_DE_NEMA; d->verified = TRUE; d->source = g_strdup("org.nema.Desktop");
-        goto done;
-    }
-    if (nema_proc_running("nema-desktop")) {
-        d->id = NEMA_DE_NEMA; d->verified = TRUE; d->source = g_strdup("process:nema-desktop");
         goto done;
     }
 
@@ -184,11 +178,8 @@ void nema_desktop_detect(NemaDesktop *d)
         }
         if (first == NEMA_DE_UNKNOWN) { first = id; first_src = vars[i]; }
 
-        /* XDG_CURRENT_DESKTOP=Nema is an explicit declaration of the active
-         * desktop. Do not let a stale lower-priority XDG_SESSION_DESKTOP such
-         * as GNOME/Cinnamon override it merely because that old session
-         * manager is still reachable on D-Bus. Nema must use the generic
-         * session-ending path, never a foreign desktop's native API. */
+        /* XDG_CURRENT_DESKTOP=Nema is an explicit declaration: a stale
+         * XDG_SESSION_DESKTOP (GNOME/Cinnamon) must not override it. */
         if (i == 0 && id == NEMA_DE_NEMA)
             break;
     }

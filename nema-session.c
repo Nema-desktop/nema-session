@@ -501,8 +501,8 @@ static int native_logout(Desktop de)
         return run_cmd((char *[]){ "swaymsg", "exit", NULL }, 1);
     case DE_NEMA:
     default:
-        /* Nema and unknown desktops must never call GNOME's session manager. */
-        return -1;
+        /* Unknown / Nema Desktop: try the widely used standard interface. */
+        return gnome_style_logout();
     }
 }
 
